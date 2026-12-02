@@ -1,5 +1,6 @@
 import os
 from dotenv import load_dotenv
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 load_dotenv()
@@ -35,7 +36,16 @@ class Settings(BaseSettings):
         "http://localhost:3000",
     ]
 
-    model_config = SettingsConfigDict(env_file=".env")
+    # coleta de e-mails
+    IMAP_SERVER: str = "imap.gmail.com"
+    IMAP_PORT: int = 993
+    IMAP_USER: str = ""
+    IMAP_PASSWORD: SecretStr = SecretStr("")
+    IMAP_MAILBOX: str = "INBOX"
+    LIMITE_TEMPO_HORAS: int = 2
+    TIMEZONE: str = "UTC"
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
 settings = Settings()

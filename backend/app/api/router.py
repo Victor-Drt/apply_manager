@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.endpoints import applications, auth, health, users
+from app.api.endpoints import applications, auth, emails, health, users
 
 api_router = APIRouter()
 
@@ -11,3 +11,4 @@ api_router.include_router(users.router, prefix="/users", tags=["users"])
 api_router.include_router(
     applications.router, prefix="/applications", tags=["applications"]
 )
+api_router.include_router(emails.router, prefix="/emails", tags=["emails"])
