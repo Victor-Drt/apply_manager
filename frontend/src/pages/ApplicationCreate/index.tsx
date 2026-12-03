@@ -1,16 +1,16 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import ApplicationDetailField from "../../components/ApplicationDetailField";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { createApplication } from "../../services/applications";
 import {
   APPLICATION_STATUSES,
   APPLICATION_WORK_MODELS,
   isApplicationStatus,
   isApplicationWorkModel,
-  type ApplicationStatus,
 } from "../../types/api/application";
 import "./styles.css";
 import type { ApplicationForm } from "../../types/form/applications-form";
+import type { ApplicationSuggestion } from "../../types/api/suggestion";
 import { formatCurrency, parseCurrencyToNumber } from "../../utils/formatters";
 
 type ApplicationFormErrors = Partial<Record<keyof ApplicationForm, string>>;
@@ -28,6 +28,42 @@ const emptyApplication: ApplicationForm = {
   notes: "",
   salaryExpectations: 0,
 };
+
+function suggestionToForm(suggestion: ApplicationSuggestion): ApplicationForm {
+  const salary = suggestion.salary_expectations;
+  const salaryExpectations =
+    salary == null || salary === "" || Number.isNaN(Number(salary))
+      ? 0
+      : Number(salary);
+
+  return {
+    jobTitle: suggestion.job_title,
+    companyName: suggestion.company_name ?? "",
+    source: suggestion.source ?? "",
+    applicationPlatform: suggestion.application_platform ?? "",
+    jobUrl: suggestion.job_url ?? "",
+    location: suggestion.location ?? "",
+    workModels:
+      suggestion.work_model && isApplicationWorkModel(suggestion.work_model)
+        ? suggestion.work_model
+        : "on_site",
+    status: isApplicationStatus(suggestion.status) ? suggestion.status : "applied",
+    appliedAt: suggestion.applied_at?.slice(0, 10) ?? "",
+    notes: suggestion.notes ?? "",
+    salaryExpectations,
+  };
+}
+
+function missingSuggestionFields(suggestion: ApplicationSuggestion) {
+  const missing: string[] = [];
+  if (!suggestion.source) missing.push("origem");
+  if (!suggestion.application_platform) missing.push("plataforma");
+  if (!suggestion.job_url) missing.push("link");
+  if (!suggestion.location) missing.push("local");
+  if (!suggestion.work_model) missing.push("regime de trabalho");
+  if (suggestion.salary_expectations == null) missing.push("pretensão salarial");
+  return missing;
+}
 
 function isValidUrl(value: string) {
   try {
@@ -57,8 +93,6 @@ function validateApplication(
   const applicationPlatform = application.applicationPlatform.trim();
   const jobUrl = application.jobUrl.trim();
   const status = application.status.trim();
-  const workModel = application.workModels.trim();
-  const location = application.location.trim();
   const appliedAt = application.appliedAt.trim();
 
   if (!jobTitle) {
@@ -106,11 +140,22 @@ function validateApplication(
 
 const ApplicationCreatePage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const suggestion = (
+    location.state as { suggestion?: ApplicationSuggestion } | null
+  )?.suggestion;
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<ApplicationFormErrors>({});
-  const [application, setApplication] =
-    useState<ApplicationForm>(emptyApplication);
+  const [application, setApplication] = useState<ApplicationForm>(() =>
+    suggestion ? suggestionToForm(suggestion) : emptyApplication,
+  );
+
+  useEffect(() => {
+    setApplication(suggestion ? suggestionToForm(suggestion) : emptyApplication);
+    setError(null);
+    setFieldErrors({});
+  }, [location.key, suggestion]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -179,8 +224,14 @@ const ApplicationCreatePage = () => {
   };
 
   const handleCancel = () => {
+    if (suggestion) {
+      navigate(`/suggestions/${suggestion.email_uid}`);
+      return;
+    }
     navigate("/applications");
   };
+
+  const missingFields = suggestion ? missingSuggestionFields(suggestion) : [];
 
   return (
     <main className="content application-create">
@@ -193,8 +244,9 @@ const ApplicationCreatePage = () => {
           <div className="application-create-header-copy">
             <h1>Nova candidatura</h1>
             <p>
-              Cadastre a vaga com empresa, origem, link e status para acompanhar
-              o processo.
+              {suggestion
+                ? "Revise a sugestão do e-mail e complete os dados que não foram identificados."
+                : "Cadastre a vaga com empresa, origem, link e status para acompanhar o processo."}
             </p>
           </div>
         </header>
@@ -302,6 +354,15 @@ const ApplicationCreatePage = () => {
             onChange={handleChange}
           />
         </div>
+
+        {missingFields.length > 0 ? (
+          <div className="application-create-note">
+            Não identificado no e-mail: {missingFields.join(", ")}.
+            {suggestion?.work_model
+              ? ""
+              : " Confirme o regime de trabalho antes de salvar."}
+          </div>
+        ) : null}
 
         {error ? <div className="application-create-error">{error}</div> : null}
 

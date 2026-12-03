@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     LIMITE_TEMPO_HORAS: int = 2
     TIMEZONE: str = "UTC"
 
+    # classificação de e-mails
+    GEMINI_API_KEY: SecretStr = SecretStr("")
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

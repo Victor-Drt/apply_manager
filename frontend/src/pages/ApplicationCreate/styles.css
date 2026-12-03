@@ -63,6 +63,7 @@
   overflow: auto;
 }
 
+.application-create-note,
 .application-create-error {
   width: auto;
   max-width: none;
@@ -70,10 +71,18 @@
   padding: 10px 12px;
   font-size: 13px;
   font-weight: 500;
-  color: var(--danger-text);
   text-align: left;
-  background-color: var(--danger-soft);
   border-radius: 8px;
+}
+
+.application-create-note {
+  color: var(--info);
+  background-color: var(--info-soft);
+}
+
+.application-create-error {
+  color: var(--danger-text);
+  background-color: var(--danger-soft);
 }
 
 .application-create-actions {
@@ -142,6 +151,7 @@
     padding-right: 16px;
   }
 
+  .application-create-note,
   .application-create-error {
     margin-left: 16px;
     margin-right: 16px;
